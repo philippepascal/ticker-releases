@@ -50,6 +50,12 @@ Properties have their own panel (`p` to toggle) and can hold plain values or for
 
 ---
 
+## Bundled example
+
+`mortgageCalc.tic` is a ready-to-open mortgage model included with each release. It covers a 30-year mortgage alongside equivalent rent, house appreciation, and an invested down payment, and computes a `breakEvenMonth` property using a filtered range. Open it with `ticker mortgageCalc.tic` to explore recursive formulas, property formulas, and filtered sheets in a realistic context.
+
+---
+
 ## What Ticker is good for
 
 - **Financial models** — loan amortization, savings projections, rent-vs-buy analysis, portfolio P&L

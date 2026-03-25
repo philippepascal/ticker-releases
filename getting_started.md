@@ -78,10 +78,12 @@ The current mode is shown in the status bar.
 | Key              | Action                                  |
 |------------------|-----------------------------------------|
 | `↑ ↓ ← →`        | Move cursor one tick / column           |
-| `Ctrl+← / Ctrl+→`| Jump to first / last column             |
-| `Home / End`     | First / last column in current row      |
-| `Ctrl+Home`      | Top of current column (tick 0)          |
-| `Ctrl+End`       | Bottom of current column (last tick)    |
+| `Ctrl+↑ / Ctrl+↓`| Top / bottom of current column          |
+| `Ctrl+← / Ctrl+→`| First / last column                     |
+| `Home`           | Top of current column (tick 0)          |
+| `End`            | Bottom of current column (last tick)    |
+| `Ctrl+Home`      | First column                            |
+| `Ctrl+End`       | Last column                             |
 | `Page Up/Down`   | Scroll by a page of ticks               |
 | `] / [`          | Next / previous sheet tab               |
 | `:1` … `:9`      | Jump directly to sheet N                |
@@ -171,6 +173,7 @@ Result: `=sum(Balance[-1], Interest)`
 | `abs`     | x           | Absolute value                  |
 | `sqrt`    | x           | Square root                     |
 | `pow`     | base, exp   | base ^ exp                      |
+| `grow`    | base, rate  | base + base × rate — shorthand for one-step compounding, e.g. `grow(Balance[-1], rate)` |
 
 ### Logic
 
@@ -192,7 +195,7 @@ Result: `=sum(Balance[-1], Interest)`
 |---------|-------------------|---------------------------------|
 | `pmt`   | rate, nper, pv    | Periodic loan payment           |
 | `pv`    | rate, nper, pmt   | Present value                   |
-| `fv`    | rate, nper, pmt, pv | Future value                 |
+| `fv`    | rate, nper, pmt   | Future value                    |
 
 ### Aggregates
 
@@ -202,6 +205,7 @@ Result: `=sum(Balance[-1], Interest)`
 | `max`    | variadic / range           | Maximum                            |
 | `avg`    | variadic / range           | Arithmetic mean                    |
 | `count`  | variadic / range           | Count of non-empty values          |
+| `aggr`   | fn, expr                   | Fold `expr` over the display period using `fn` (`sum`, `avg`, `min`, `max`, `count`, `product`); passthrough when period = 1 |
 | `filter` | `filter(cond).col[from:to]`| Range restricted to matching ticks |
 
 ### Trigonometry
@@ -228,9 +232,9 @@ The seed is derived from the tick index, so results are deterministic and reprod
 
 ## Sheet Commands
 
-All commands start with `:`. Press `:` to enter command mode. Press `P`, `S`, `C`, or `R` to filter the command list by category.
+All commands start with `:`. Press `:` to enter command mode. Press `P`, `S`, `C`, `T`, or `R` to filter the command list by category.
 
-### Project
+### Project (P)
 
 | Command        | Description                                      |
 |----------------|--------------------------------------------------|
@@ -241,16 +245,20 @@ All commands start with `:`. Press `:` to enter command mode. Press `P`, `S`, `C
 | `:q`           | Quit                                             |
 | `:h`           | Open in-app help                                 |
 
-### Sheets
+### Sheets (S)
 
 | Command               | Description                                         |
 |-----------------------|-----------------------------------------------------|
 | `:as [name]`          | Add a new sheet                                     |
 | `:rs <name>`          | Rename the current sheet                            |
 | `:ds`                 | Delete the current sheet                            |
+| `:2s`                 | Duplicate the current sheet                         |
 | `:filter [src] <cond>`| Create a filtered sheet from `src` (or current)    |
+| `:hideds [name]`      | Hide current or named sheet (removes from tab bar)  |
+| `:showds <name>`      | Show a hidden sheet by name                         |
+| `:listds`             | List all sheets including hidden ones               |
 
-### Columns
+### Columns (C)
 
 | Command        | Description                                           |
 |----------------|-------------------------------------------------------|
@@ -260,12 +268,24 @@ All commands start with `:`. Press `:` to enter command mode. Press `P`, `S`, `C
 | `:cv`          | Convert all formulas in current column to plain values|
 | `:ml / :mr`    | Move column left / right                              |
 | `:cc`          | Clear all cells in column                             |
-| `:g <col> <t>` | Go to column `col`, tick `t`                          |
 | `:hc`          | Hide current column                                   |
-| `:sh <name>`   | Show a hidden column                                  |
-| `:lh`          | List all hidden columns                               |
+| `:sh <name>`   | Show a hidden column (`:sh` with no args lists hidden columns) |
+| `:f <term>`    | Find: jump to first cell matching a column name or value |
+| `:g <col> <t>` | Go to column `col`, tick `t`                          |
+| `:a`           | Toggle aggregator / formatter meta rows               |
+| `:sf <name>`   | Set formatter for current column                      |
+| `:sf`          | Clear formatter for current column                    |
 
-### Properties
+### Ticks (T)
+
+| Command     | Description                                         |
+|-------------|-----------------------------------------------------|
+| `:it [n]`   | Insert `n` ticks above current tick (default 1)     |
+| `:dt`       | Delete current tick (shifts rows down)              |
+| `:ct`       | Clear current tick row (empty cells, keep row)      |
+| `:cat`      | Clear all tick data (keep columns and properties)   |
+
+### Properties (R)
 
 | Command             | Description                       |
 |---------------------|-----------------------------------|
@@ -292,6 +312,44 @@ When the property panel is focused:
 | `Esc`            | Cancel edit                                        |
 
 Property formulas are evaluated at tick 0 against the entire sheet. A bare column reference like `Balance` in a property formula means the full column range.
+
+---
+
+## Column Attributes
+
+Each column can carry two optional attributes visible as extra rows below the header: an **aggregator** and a **formatter**.
+
+Toggle these meta rows with `:a`. Navigate with `↑ ↓` and edit them in-place.
+
+### Aggregators
+
+An aggregator folds all ticks within a display period into one value (used when `period > 1`).
+
+| Name      | Description                       |
+|-----------|-----------------------------------|
+| `sum`     | Sum of ticks in the period        |
+| `avg`     | Mean of ticks in the period       |
+| `min`     | Minimum of ticks in the period    |
+| `max`     | Maximum of ticks in the period    |
+| `count`   | Count of non-empty ticks          |
+| `product` | Product of ticks in the period    |
+
+Set via the aggr row (`:a` to toggle), or use `aggr(fn, expr)` in a formula.
+
+### Formatters
+
+A formatter maps numeric values to display strings (and parses them back on input).
+
+| Name                | Display example             |
+|---------------------|-----------------------------|
+| `fmt:usd`           | `1234.56` → `$1,234.56`     |
+| `fmt:eur`           | `1234.56` → `€1,234.56`     |
+| `fmt:pct`           | `42.5` → `42.50%`           |
+| `fmt:bool_yesno`    | `0` → `No`, `1` → `Yes`     |
+| `fmt:bool_truefalse`| `0` → `False`, `1` → `True` |
+| `fmt:midi_note`     | `60` → `C4`                 |
+
+Set with `:sf <name>`, clear with `:sf`, or edit directly on the fmt row.
 
 ---
 
@@ -393,16 +451,29 @@ See `use_cases_walkthrough.md`, use case 10, for how to build your own template.
 
 ---
 
+## Example Project
+
+A ready-to-open mortgage model is included:
+
+```bash
+ticker mortgageCalc.tic
+```
+
+It models a 30-year mortgage with house appreciation, equivalent rent, invested down payment, and a `breakEvenMonth` property that uses a filtered range to find the first month where buying becomes cheaper than renting. A good starting point for exploring recursive formulas, property formulas, and filtered sheets.
+
+---
+
 ## Quick Reference Card
 
 ```
-Navigation      ↑↓←→  Ctrl+←/→  Home/End  Ctrl+Home/End  PgUp/Dn
+Navigation      ↑↓←→  Ctrl+↑↓  Ctrl+←/→  Home/End  Ctrl+Home/End  PgUp/Dn
 Sheets          ] [   :1…:9
 Edit            any char = Enter F2 Delete Backspace
 Formula entry   = <name> Enter  then args Enter  (empty Enter = finish variadic)
+Col attributes  :a to toggle aggr/fmt rows   :sf <name> to set formatter
 Undo/Redo       Ctrl+Z / Ctrl+Y
 Property panel  p  Tab  ↑↓  Enter/=  Delete
-Commands        :  (then P/S/C/R to filter)
+Commands        :  (then P/S/C/T/R to filter)
 Help            :h
 Quit            :q
 ```
