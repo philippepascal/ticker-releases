@@ -23,7 +23,7 @@ Ticker lets you build grids where every row is a **tick** (a time step) and ever
 
 ## The interface
 
-Ticker's interface is modal, inspired by Vim. You move through modes — Normal, Edit, FormulaArgs, Command — instead of reaching for the mouse. Formula entry is guided step by step: press `=`, type the formula name, then enter each argument in sequence. No parentheses to type; the UI prompts you for each argument and assembles the expression for you.
+Ticker's interface is modal, inspired by Vim. You move through modes — Normal, Edit, FormulaTree, Command — instead of reaching for the mouse. Formula entry is guided step by step: press `=`, type the formula name, then enter each argument in sequence. No parentheses to type; the UI prompts you for each argument and assembles the expression for you.
 
 Properties have their own panel (`p` to toggle) and can hold plain values or formulas. A property formula runs against the full column, not a single cell — it is the natural place for a one-number summary of the sheet.
 

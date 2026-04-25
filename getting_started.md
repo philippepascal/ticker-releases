@@ -64,8 +64,7 @@ When you launch ticker you see a grid. The status bar at the bottom shows the cu
 |------------|---------------------------------------------------------|
 | Normal     | Moving around the grid                                  |
 | Editing    | Typing a plain value into a cell                        |
-| FormulaName| Typing a formula name after `=`                         |
-| FormulaArgs| Entering formula arguments one by one                   |
+| FormulaTree| Building a formula via the tree editor (after `=`)      |
 | Command    | Typing a `:` command                                    |
 | Help       | Reading the built-in help (`:h`)                        |
 
@@ -130,18 +129,27 @@ After picking a formula, ticker prompts you for each argument in sequence. Enter
 
 ### Argument syntax
 
-| Syntax             | Meaning                                                  |
-|--------------------|----------------------------------------------------------|
-| `42` / `3.14`      | Number literal                                           |
-| `true` / `false`   | Boolean literal                                          |
-| `t` or `tick`      | The current tick index                                   |
-| `colname`          | Value of `colname` at the current tick                   |
-| `colname[-1]`      | Value of `colname` at the previous tick                  |
-| `colname[+2]`      | Value of `colname` two ticks ahead                       |
-| `colname[5]`       | Value of `colname` at absolute tick 5                    |
-| `[-1]`             | Shorthand — prepends the current column name             |
-| `colname[t-3:t]`   | Range: column from tick t-3 to current tick              |
-| `colname[0:9]`     | Range: column from tick 0 to tick 9                      |
+| Syntax                            | Meaning                                                  |
+|-----------------------------------|----------------------------------------------------------|
+| `42` / `3.14`                     | Number literal                                           |
+| `true` / `false`                  | Boolean literal                                          |
+| `t` / `tick` / `current`          | The current tick index (aliases of one another)          |
+| `colname`                         | Value of `colname` at the current tick                   |
+| `colname[t-1]` / `colname[tick-1]`| Value of `colname` at the previous tick                  |
+| `colname[-1]`                     | Same — bare-sign shorthand for `colname[t-1]`            |
+| `colname[t+2]` / `colname[+2]`    | Value of `colname` two ticks ahead                       |
+| `colname[5]`                      | Value of `colname` at absolute tick 5                    |
+| `colname[t]` / `colname[tick]` / `colname[current]` | Same as bare `colname` — current tick    |
+| `colname[end]`                    | Value at the last tick of the sheet                      |
+| `colname[last]`                   | Value at the formula's definition tick                   |
+| `colname[p]`                      | Period-length range starting at the current tick         |
+| `colname[t-p]` / `colname[tick-p]`| Tick one period earlier (clamped at 0)                   |
+| `[t-1]` / `[tick-1]` / `[-1]`     | Same as the matching `<col>[…]` form (current column, cell editing only) |
+| `[t+1]` / `[tick+1]` / `[+1]`     | Same as the matching `<col>[…]` form (current column, cell editing only) |
+| `[N]`                             | Absolute tick N on the current column (cell editing only)|
+| `colname[t-3:t]`                  | Range: column from tick t-3 to current tick              |
+| `colname[0:9]`                    | Range: column from tick 0 to tick 9                      |
+| `colname[:]`                      | Full column (shorthand for `colname[0:end]`)             |
 
 ### Nested formulas
 
