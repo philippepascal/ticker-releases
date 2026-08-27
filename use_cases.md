@@ -8,7 +8,7 @@ Ten representative use cases that demonstrate ticker's core features.
 
 3. **Compound savings growth** — Model a monthly savings plan with FV-based compounding. Track the running portfolio value tick-by-tick using recursive references. Use a property formula to report the final balance.
 
-4. **Rent-vs-buy break-even** — Full financial model comparing homeownership costs against renting over 30 years. A filtered sheet isolates the month where buying first becomes cheaper, using `filter(lt(diff, 0)).sourceTick[0:0]`.
+4. **Rent-vs-buy break-even** — Full financial model comparing homeownership costs against renting over 30 years. A property isolates the month where buying first pulls ahead, using `filter(gt(diff, 0)).sourceTick[0:0]`.
 
 5. **Portfolio P&L** — Import a JSON portfolio (shares × prices) and compute per-position gain/loss, portfolio weight, and total return. Use properties for aggregate totals across all positions.
 

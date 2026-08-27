@@ -14,7 +14,7 @@ Ticker lets you build grids where every row is a **tick** (a time step) and ever
 - **Build recursive models** — a column can depend on its own previous value, making it natural to model compounding, amortization, growth, or simulation
 - **Aggregators** — each column can carry an aggregation function (`sum`, `avg`, `min`, `max`, `count`) shown as a footer row, so totals and averages are always visible without writing extra formulas
 - **Formatters** — columns can display values with a built-in format: currency (`$`, `€`), percentage, boolean (`yes/no`, `true/false`), or MIDI note names
-- **Properties as first-class formula results** — a sidebar holds key-value pairs where the value can be a formula that reduces an entire column to a single number (`=avg(Return[:])`, `=max(Balance[:])`, `=filter(lt(diff,0)).sourceTick[0:0]`); this is how you surface summaries without cluttering the grid
+- **Properties as first-class formula results** — a sidebar holds key-value pairs where the value can be a formula that reduces an entire column to a single number (`=avg(Return[:])`, `=max(Balance[:])`, `=filter(gt(diff, 0)).sourceTick[0:0]`); this is how you surface summaries without cluttering the grid
 - **Filter and slice** — create derived sheets that show only the rows matching a condition
 - **Export** — save as a directory of CSVs, or export to `.xlsx`
 - **Run headlessly** — use a saved project as a template to process input files and emit JSON results from the command line
@@ -23,9 +23,9 @@ Ticker lets you build grids where every row is a **tick** (a time step) and ever
 
 ## The interface
 
-Ticker's interface is modal, inspired by Vim. You move through modes — Normal, Edit, FormulaTree, Command — instead of reaching for the mouse. Formula entry is guided step by step: press `=`, type the formula name, then enter each argument in sequence. No parentheses to type; the UI prompts you for each argument and assembles the expression for you.
+Ticker's interface is modal, inspired by Vim. You move between modes — moving through the grid, editing a value, building a formula, typing a command — instead of reaching for the mouse. Formula entry is guided step by step: press `=`, type the formula name, then enter each argument in sequence. No parentheses to type; the UI prompts you for each argument and assembles the expression for you.
 
-Properties have their own panel (`p` to toggle) and can hold plain values or formulas. A property formula runs against the full column, not a single cell — it is the natural place for a one-number summary of the sheet.
+Properties have their own panel — `:sp` shows it, `:hp` hides it, and `Tab` moves focus between it and the grid. Properties can hold plain values or formulas. A property formula runs against the full column, not a single cell — it is the natural place for a one-number summary of the sheet.
 
 ---
 
@@ -52,7 +52,7 @@ Properties have their own panel (`p` to toggle) and can hold plain values or for
 
 ## Bundled example
 
-`mortgageCalc.tic` is a ready-to-open mortgage model included with each release. It covers a 30-year mortgage alongside equivalent rent, house appreciation, and an invested down payment, and computes a `breakEvenMonth` property using a filtered range. Open it with `ticker mortgageCalc.tic` to explore recursive formulas, property formulas, and filtered sheets in a realistic context.
+`mortgageCalc.tic` is a ready-to-open mortgage model included with each release. It runs a 30-year mortgage alongside the renting alternative — equivalent rent rising with inflation, paid out of the down payment you did not put into a house — and computes a `breakEvenMonth` property using a filtered range. Open it with `ticker mortgageCalc.tic` to explore recursive formulas, property formulas, column aggregators and period zoom in a realistic context.
 
 ---
 

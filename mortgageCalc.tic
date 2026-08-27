@@ -4,13 +4,13 @@
 version=1
 name=Mortgage Calculator
 
-[datasheet:Monthly Payments (copy) (copy)]
+[datasheet:Monthly Payments]
 id=sheet_2
 type=normal
 tickCount=361
 period=1
 periodOffset=1
-periodAnchor=0
+periodAnchor=11
 periodMultiplier=12
 tickRes=1
 houseCost=500000
@@ -23,10 +23,11 @@ salesCommission=0.060
 breakEvenMonth==filter(gt(diff, 0)).sourceTick[0:0]
 monthlyMortgage==pmt((mortgageApr / 12), 360, mortgageAmount)
 
-[data:Monthly Payments (copy) (copy)]
+[data:Monthly Payments]
 ,col_5,col_balance,col_interest,col_principal,col_6,col_7,col_equity,col_rent,col_2,col_8
-,aPayment,Balance,aInterest,aPrincipal,HouseValue,aPropertyTax,Equity,aRent,savings,diff
+,Payment,Balance,Interest,Principal,HouseValue,PropertyTax,Equity,Rent,savings,diff
 ,sum,,sum,sum,,sum,,sum,,
-0,,=mortgageAmount,,,=houseCost,,"=sum(HouseValue, neg(mul(HouseValue, salesCommission)), neg(Balance), neg(mul(monthlyMortgage, tick)), neg(mul(aPropertyTax, tick)))",=equivalentRent,"=sum(houseCost, neg(mortgageAmount))",
-1,=monthlyMortgage,"=sum(Balance[tick-1], neg(aPrincipal))","=mul(Balance[tick-1], (mortgageApr / 12))","=sum(aPayment, neg(aInterest))","=sum(HouseValue[tick-1], mul(HouseValue[tick-1], (inflationRate / 12)))","=(mul(houseCost, propertyTaxRate) / 12)",,"=sum(aRent[tick-1], mul(aRent[tick-1], (inflationRate / 12)))","=sum(savings[tick-1], neg(aRent))","=sum(Equity, neg(savings))"
+~,fmt:usd,fmt:usd,fmt:usd,fmt:usd,fmt:usd,fmt:usd,fmt:usd,fmt:usd,fmt:usd,fmt:usd
+0,,=mortgageAmount,,,=houseCost,,"=sum(HouseValue, neg(mul(HouseValue, salesCommission)), neg(Balance), neg(mul(monthlyMortgage, tick)), neg(mul(PropertyTax, tick)))",=equivalentRent,"=sum(houseCost, neg(mortgageAmount))",
+1,=monthlyMortgage,"=sum(Balance[tick-1], neg(Principal))","=mul(Balance[tick-1], (mortgageApr / 12))","=sum(Payment, neg(Interest))","=sum(HouseValue[tick-1], mul(HouseValue[tick-1], (inflationRate / 12)))","=(mul(houseCost, propertyTaxRate) / 12)",,"=sum(Rent[tick-1], mul(Rent[tick-1], (inflationRate / 12)))","=sum(savings[tick-1], neg(Rent))","=sum(Equity, neg(savings))"
 

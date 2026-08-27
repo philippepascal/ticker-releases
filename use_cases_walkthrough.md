@@ -4,6 +4,28 @@ This document walks through all ten use cases listed in `use_cases.md`. Each sec
 
 ---
 
+## Setting properties
+
+Every use case below sets sheet properties, so the mechanics are worth reading
+once. There is no set-property command — properties are entered directly in the
+property panel:
+
+1. `:sp` shows the panel, and `Tab` moves focus into it.
+2. `↑` / `↓` move between properties. The panel's last row is always empty.
+3. On that empty bottom row, type the **key** and press `Tab` to cross to the
+   value cell.
+4. Type the **value** and press `Enter`, which commits it and drops to the next
+   row — ready for the next property.
+
+A value beginning with `=` is a formula: press `=` on the value cell to hand off
+to the formula tree editor. To change an existing property, move to it and press
+`Enter` (or just start typing) instead of using the bottom row.
+
+Wherever this walkthrough shows a block of `key  value` pairs, enter each pair
+that way. `:hp` puts the panel away when you are done.
+
+---
+
 ## 1. Mortgage Amortization
 
 **Demonstrates:** `pmt`, recursive `col[-1]` references, cumulative sums, property formulas.
@@ -16,18 +38,19 @@ Launch ticker, then add a sheet named `Amortization`:
 :as Amortization
 ```
 
-Set the sheet to 360 ticks (30 years × 12 months):
+Show the property panel with `:sp`, `Tab` into it, and set the sheet to 360
+ticks (30 years × 12 months):
 
 ```
-:sp tickCount 360
+tickCount 360
 ```
 
-Add properties for the loan parameters:
+On the panel's empty bottom row, add the loan parameters:
 
 ```
-:sp principal 400000
-:sp apr       0.065
-:sp nper      360
+principal 400000
+apr       0.065
+nper      360
 ```
 
 ### Columns
@@ -51,11 +74,12 @@ For `Payment`, use `fill` so the value is locked to tick 0 and never recomputed:
 
 ### Property formulas
 
-Open the property panel (`p`), navigate to a new property slot, and set:
+On the panel's empty bottom row, add two more — pressing `=` on the value cell
+opens the formula tree editor:
 
 ```
-:sp totalInterest  =CumInterest
-:sp finalBalance   =Balance
+totalInterest  =CumInterest
+finalBalance   =Balance
 ```
 
 Ticker evaluates property formulas at the last tick by default (tick = `tickCount - 1`). `totalInterest` reports the full interest paid over the life of the loan.
@@ -149,10 +173,14 @@ Returns 1 when Close > MA5, 0 otherwise.
 
 ### Filter to signal days
 
-Create a filtered sheet showing only the days the close broke above the MA:
+Create a filtered sheet showing only the days the close broke above the MA.
+`:f` opens the prompt panel and asks for the source sheet, then the condition —
+which hands off to the formula tree editor:
 
 ```
-:filter Stocks gt(Signal, 0)
+:f
+  sheet      Stocks
+  condition  gt(Signal, 0)
 ```
 
 A new sheet tab appears containing only the ticks where the signal fired.
@@ -160,9 +188,9 @@ A new sheet tab appears containing only the ticks where the signal fired.
 ### Property summary
 
 ```
-:sp avgRange =avg(Range[:])
-:sp maxClose =max(Close[:])
-:sp minClose =min(Close[:])
+avgRange =avg(Range[:])
+maxClose =max(Close[:])
+minClose =min(Close[:])
 ```
 
 ---
@@ -175,9 +203,14 @@ A new sheet tab appears containing only the ticks where the signal fired.
 
 ```
 :as Savings
-:sp tickCount     240      ← 20 years of monthly ticks
-:sp monthlyDeposit 500
-:sp annualReturn  0.07
+```
+
+On the property panel:
+
+```
+tickCount     240      ← 20 years of monthly ticks
+monthlyDeposit 500
+annualReturn  0.07
 ```
 
 ### Columns
@@ -206,9 +239,9 @@ The tick 1 formula propagates forward, compounding each prior balance and adding
 ### Properties
 
 ```
-:sp finalBalance =Balance
-:sp totalDeposited =mul(monthlyDeposit, tickCount)
-:sp totalGains =sum(Balance, neg(mul(monthlyDeposit, tickCount)))
+finalBalance =Balance
+totalDeposited =mul(monthlyDeposit, tickCount)
+totalGains =sum(Balance, neg(mul(monthlyDeposit, tickCount)))
 ```
 
 ### What to observe
@@ -221,48 +254,77 @@ The tick 1 formula propagates forward, compounding each prior balance and adding
 
 ## 4. Rent-vs-Buy Break-Even
 
-**Demonstrates:** Complex multi-column financial model, filtered sheet, `sourceTick` property.
+**Demonstrates:** Complex multi-column financial model, filtered range in a property, column aggregators under period zoom.
 
-An existing complete example lives at:
+An existing complete example ships with ticker:
 
 ```
-ticker-core/tests/mortgageCalc/
+testdata/projects/mortgageCalc.tic
 ```
 
 Open it:
 
 ```bash
-ticker ticker-core/tests/mortgageCalc
+ticker testdata/projects/mortgageCalc.tic
 ```
 
 ### Model overview
 
-The `Monthly Payments` sheet contains:
+The `Monthly Payments` sheet runs 361 monthly ticks — tick 0 holds the opening
+position, ticks 1–360 the thirty years — and contains:
 
-| Column        | What it tracks                                      |
-|---------------|-----------------------------------------------------|
-| `Payment`     | Fixed monthly mortgage payment (`pmt`)              |
-| `Balance`     | Remaining principal each month                      |
-| `Interest`    | Interest portion of payment                         |
-| `Principal`   | Principal portion of payment                        |
-| `Equity`      | `houseCost - Balance`                               |
-| `CumInterest` | Cumulative interest paid                            |
-| `Rent`        | Equivalent rent, growing with inflation             |
-| `CumRent`     | Cumulative rent paid                                |
-| `savings`     | Down-payment invested and compounding               |
-| `NetAdvantage`| `CumRent - CumInterest - taxes` (positive = buying wins) |
-| `houseResale` | Estimated house value growing with inflation        |
-| `diff`        | `savings - CumRent - houseResale + Balance + CumInterest` |
+| Column        | What it tracks                                                   |
+|---------------|------------------------------------------------------------------|
+| `Payment`     | Fixed monthly mortgage payment (`=monthlyMortgage`, from `pmt`)  |
+| `Balance`     | Remaining principal — `Balance[t-1]` less this month's `Principal` |
+| `Interest`    | Interest portion of the payment — `Balance[t-1] × mortgageApr/12` |
+| `Principal`   | Principal portion — `Payment` less `Interest`                    |
+| `HouseValue`  | House value, appreciating at `inflationRate` each month           |
+| `PropertyTax` | Monthly property tax — `houseCost × propertyTaxRate / 12`         |
+| `Equity`      | Net position if you sold now: `HouseValue`, less commission, less `Balance`, less every payment and tax paid so far |
+| `Rent`        | Equivalent rent, growing with inflation                          |
+| `savings`     | The down payment, drawn down month by month to pay `Rent`         |
+| `diff`        | `Equity - savings` — how far buying is ahead of renting           |
+
+The two scenarios are deliberately symmetric. Buying spends the down payment on
+the house and then pays the mortgage and the taxes; `Equity` is what that leaves
+you holding. Renting keeps the down payment as cash and spends it on rent;
+`savings` is what is left of it. `diff` is the gap between them.
+
+### The aggregator row
+
+Five columns — `Payment`, `Interest`, `Principal`, `PropertyTax` and `Rent` —
+carry `sum` on the aggr row. These are the *flow* columns: money that moves in a
+given month. The rest are *stock* columns — a balance, a value, a position —
+that are only meaningful as of a moment.
+
+That distinction is what the aggr row encodes, and it is what makes period zoom
+readable. The sheet ships at `period 1` with `periodMultiplier` 12, so one press
+of `>` collapses the schedule from months into years. On the yearly view the
+five flow columns show the year's total, while `Balance`, `HouseValue`, `Equity`,
+`savings` and `diff` show the value at the year's anchor month (`periodAnchor`
+is 11, so its twelfth). `<` brings the months back.
 
 ### Break-even property
 
-The `breakEvenMonth` property uses a filtered range to find the first tick where `diff < 0` (buying becomes cheaper):
+The `breakEvenMonth` property uses a filtered range to find the first tick where
+`diff > 0` — the first month the buy scenario's net position overtakes the rent
+scenario's:
 
 ```
-=filter(lt(diff, 0)).sourceTick[0:0]
+=filter(gt(diff, 0)).sourceTick[0:0]
 ```
 
-`sourceTick` is a virtual column on filtered sheets that holds the original tick index. `[0:0]` picks the first matching tick (the zeroth result of the filter).
+On the shipped file this resolves to **26**: month 26 is where buying pulls
+ahead. Open the property panel with `:sp` and read the value to check your copy
+agrees.
+
+`filter(cond)` selects the ticks where `cond` is non-zero, and `.sourceTick`
+takes their index in this sheet. `[0:0]` picks the first match. This is a
+filtered *range* inside a property — it builds no sheet. (A filtered sheet is a
+different thing, made with `:f`; see the moving-average sheet in use case 2.
+There `sourceTick` is a real column of a real sheet, and `getting_started.md`
+draws the distinction in full.)
 
 ### Experiment
 
@@ -325,7 +387,7 @@ Each JSON object becomes one tick. Ticker creates columns: `symbol`, `shares`, `
 **Portfolio weight (requires total — computed as a property first, then referenced):**
 
 ```
-:sp totalValue =Value
+totalValue =Value
 ```
 
 Then add a column:
@@ -338,16 +400,18 @@ Then add a column:
 ### Property summary
 
 ```
-:sp totalCost     =Cost
-:sp totalValue    =Value
-:sp totalGainLoss =GainLoss
-:sp totalReturn   =mul(div(totalGainLoss, totalCost), 100)
+totalCost     =Cost
+totalValue    =Value
+totalGainLoss =GainLoss
+totalReturn   =mul(div(totalGainLoss, totalCost), 100)
 ```
 
 ### Filter to winners only
 
 ```
-:filter Portfolio gt(GainLoss, 0)
+:f
+  sheet      Portfolio
+  condition  gt(GainLoss, 0)
 ```
 
 The filtered sheet shows only profitable positions.
@@ -378,7 +442,16 @@ Or interactively:
 :i
 ```
 
-At the "Column names" prompt, enter: `Index,SensorA,SensorB,SensorC`.
+The prompt panel asks for the path, the delimiter, whether there is a header
+row, a time column, a tick resolution and a duplicate policy — answer `n` to
+`header`, and leave the rest blank.
+
+The interactive import has no column-names field, so a headerless file arrives
+with the columns named `col_0`, `col_1`, `col_2`, `col_3`. Rename them on the
+**name row**: press `↑` from tick 0 to walk up into the column header, type the
+new name over it, and press `Enter`. Do that four times for `Index`, `SensorA`,
+`SensorB` and `SensorC`. A name already taken by another column or by a
+property is refused.
 
 ### Add anomaly detection
 
@@ -413,7 +486,9 @@ At the "Column names" prompt, enter: `Index,SensorA,SensorB,SensorC`.
 ### Create an anomaly sheet
 
 ```
-:filter Temperatures gt(Anomaly, 0)
+:f
+  sheet      Temperatures
+  condition  gt(Anomaly, 0)
 ```
 
 This filtered sheet shows only the ticks where SensorA deviated more than 2 units from its rolling mean. Navigate the sheet to inspect anomalous readings across all sensors at those times.
@@ -421,8 +496,8 @@ This filtered sheet shows only the ticks where SensorA deviated more than 2 unit
 ### Properties
 
 ```
-:sp anomalyCount =count(Anomaly[:])
-:sp maxDeviation =max(DeviationA[:])
+anomalyCount =count(Anomaly[:])
+maxDeviation =max(DeviationA[:])
 ```
 
 ---
@@ -435,10 +510,15 @@ This filtered sheet shows only the ticks where SensorA deviated more than 2 unit
 
 ```
 :as MonteCarlo
-:sp tickCount     240     ← 20 years, monthly
-:sp monthlyDeposit 1000
-:sp minReturn     0.03    ← minimum annual return
-:sp maxReturn     0.12    ← maximum annual return
+```
+
+On the property panel:
+
+```
+tickCount     240     ← 20 years, monthly
+monthlyDeposit 1000
+minReturn     0.03    ← minimum annual return
+maxReturn     0.12    ← maximum annual return
 ```
 
 ### Columns
@@ -458,9 +538,9 @@ This filtered sheet shows only the ticks where SensorA deviated more than 2 unit
 ### Properties
 
 ```
-:sp finalBalance    =Balance
-:sp totalDeposited  =mul(monthlyDeposit, tickCount)
-:sp totalGain       =sum(Balance, neg(totalDeposited))
+finalBalance    =Balance
+totalDeposited  =mul(monthlyDeposit, tickCount)
+totalGain       =sum(Balance, neg(totalDeposited))
 ```
 
 ### What to observe
@@ -478,10 +558,15 @@ This filtered sheet shows only the ticks where SensorA deviated more than 2 unit
 
 ```
 :as Population
-:sp tickCount      100
-:sp initialPop     1000
-:sp growthRate     1.03    ← 3% per tick
-:sp carryingCap    50000   ← for logistic model
+```
+
+On the property panel:
+
+```
+tickCount      100
+initialPop     1000
+growthRate     1.03    ← 3% per tick
+carryingCap    50000   ← for logistic model
 ```
 
 ### Exponential growth
@@ -505,8 +590,8 @@ The population now levels off as it approaches `carryingCap`.
 ### Properties
 
 ```
-:sp peakGrowth =max(LogisticPop[:])
-:sp finalPop   =LogisticPop
+peakGrowth =max(LogisticPop[:])
+finalPop   =LogisticPop
 ```
 
 ### Experiment
@@ -561,14 +646,14 @@ For each sheet, add these columns:
 ### Per-sheet summary properties
 
 ```
-:sp monthlyPayment =Payment
-:sp totalInterest  =CumInterest
-:sp totalPaid      =mul(Payment, tickCount)
+monthlyPayment =Payment
+totalInterest  =CumInterest
+totalPaid      =mul(Payment, tickCount)
 ```
 
 ### Compare
 
-Switch between sheets with `]` / `[`. The property panel (press `p`) shows the summary for each scenario instantly.
+Switch between sheets with `]` / `[`. The property panel — `:sp` to show it — gives the summary for each scenario instantly.
 
 Example results:
 
@@ -628,9 +713,9 @@ ticker -t ticker-cl/templates/mortgage_summary -i ticker-cl/examples/mortgage_pa
 3. Add property formulas for the values you want to report.
 4. Add the template marker properties:
    ```
-   :sp _template_input_col    Values
-   :sp _template_output_prop  result_min,result_max,result_avg
-   :sp _template_description  "Computes statistics over a column of numbers"
+   _template_input_col    Values
+   _template_output_prop  result_min,result_max,result_avg
+   _template_description  "Computes statistics over a column of numbers"
    ```
 5. Save: `:w my_template`
 6. Run headlessly:
