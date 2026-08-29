@@ -47,7 +47,7 @@ summary row, and a footer key-hint bar.
 
 ```
 ┌───────────────────────────────────────────────────────────┐
-│ MyProject │ [1] Sheet1  [2] Sheet2      cmd / quit hint   │  header
+│ MyProject │ Sheet1  Sheet2             ● myproject.tic    │  header
 ├───────────┬───────────┬───────────┬───────────────────────┤
 │ tick      │ ColA      │ ColB      │ ColC                  │  grid
 │           │ sum       │           │                       │   aggr row
@@ -57,24 +57,34 @@ summary row, and a footer key-hint bar.
 │ 1         │ 997.32    │ 0.065     │ ...                   │
 │ ...       │           │           │                       │
 ├───────────┴───────────┴───────────┴───────────────────────┤
-│  361 ticks                            =pmt(...)   -632.07 │  summary
+│  ColC:0   361 ticks                   =pmt(...)   -632.07 │  summary
 ├───────────────────────────────────────────────────────────┤
 │  ↑↓←→ navigate  Enter edit  = formula  : command  ? palette│ footer
 └───────────────────────────────────────────────────────────┘
 ```
 
-- **Header** — the project name, then one numbered tab per visible sheet
-  (`[1] Sheet1`), the active tab drawn in reverse video, and a right-aligned
-  reminder of the two keys that always work — `:` for command mode and `Ctrl+C`
-  to quit.
-- **Summary** — the sheet's tick count on the left, and on the right the
-  selected cell's content and its evaluated value. When the property panel has
-  focus the right side shows the selected `key: value` instead.
+- **Header** — the project name, then one tab per visible sheet, the active
+  tab drawn in reverse video, and right-aligned the
+  name of the file `:w` writes to. Before your first save that reads `(new)`,
+  and a `●` sits in front of the name whenever there are unsaved changes. Only
+  the file name is shown, not the directory it sits in. For the keys that work
+  right now, read the footer — `? palette` lists every command.
+  If you have unsaved changes, the first `Ctrl+C` refuses and says so;
+  press it again to quit anyway, or `:w` to save first.
+- **Summary** — the cursor's address on the left, in the `Column:tick` form
+  `:g` accepts, followed by the sheet's tick count; on the right the selected
+  cell's content and its evaluated value. On a sheet whose `period` is greater
+  than 1 the gutter shows a different tick number from the row index, so the
+  address carries both — `Balance:3 (tick 12)` — and it is the first number
+  that `:g Balance 3` takes you back to. On the column-name, aggregator or
+  formatter row the address is the column name alone. When the property panel
+  has focus no address is shown and the right side shows the selected
+  `key: value` instead.
 - **Footer** — the keys that mean something right now. Its contents change with
   the mode and with which pane has focus, so it always describes where you are.
 
-There is no cell-address readout and no mode name on screen; the footer bar is
-what tells you what the next keystroke will do.
+There is no mode name on screen; the footer bar is what tells you what the
+next keystroke will do.
 
 ### Modes
 
@@ -153,44 +163,53 @@ anything has been typed they are ordinary characters.
 
 ## Entering Formulas
 
-Press `=` to start a formula. You will enter the formula name first.
+Press `=` to start a formula. You will enter the formula name first, and the
+editor lists the names you can use right there under it:
 
 ```
-=
+  sum        mul        div        neg        abs        sqrt       pow
+  pmt        pv         fv         min        max        avg        count
+  sin        cos        tan        ln         exp        randint    randfloat
+  fill       stop       gt         lt         gte        lte        +9 more
+  Esc cancel  Enter commit  ←→↑↓ move  Tab complete  …
+= _
 ```
 
 Type the name of the formula (e.g., `sum`, `pmt`, `avg`) and press `Enter` to confirm it.
+The list narrows to what you have typed as you go.
 
 ### Argument entry
 
 After picking a formula, `Enter` parks the cursor on its first empty argument. Type the argument and press `Enter` again: ticker commits the whole formula as soon as it is complete, and moves to the next empty argument while it is not. The arrow keys move between arguments. For variadic formulas (`sum`, `mul`, `avg`, `count`, `min`, `max`) press `↓` from the last argument to reach the trailing slot and type another one there.
 
-### Completing names with `Tab`
+### The name list, and `Tab`
 
-You never have to remember a name in full. `Tab` completes the name you are
-typing at the end of the buffer:
+You never have to remember a name at all. The names the cell you are on can take
+are listed under the editor from the moment `=` opens it, and the list narrows as
+you type — so `f` leaves only the formulas beginning with `f`. `Tab` is the
+shortcut that types for you as much of the name as the list agrees on:
 
 | Key   | What it does                                                        |
 |-------|---------------------------------------------------------------------|
 | `Tab` | Completes the column or formula name being typed                    |
 
 On a formula-name cell — the first cell of the editor, or any cell that already
-holds a formula — `Tab` searches the formula names; so does any cell whose text
-starts with `=`. Everywhere else it searches the sheet's column names, plus
-`sourceTick`.
+holds a formula — the list is the formula names; so is any cell whose text starts
+with `=`. In the `col` slot of a `filter` node it is the sheet's column names
+plus `tick` and `sourceTick`, the two names that resolve only there. Everywhere
+else it is the sheet's column names alone.
 
 Matching ignores case and you get back the name as it is spelled in the sheet,
 so `bal` `Tab` gives `Balance`. One match completes in full. Several extend what
-you have typed as far as they all agree and list every one of them under the
-editor; a list too long for the two rows there ends with a count of the ones it
-could not show. Nothing matching leaves what you typed alone and says which
-catalogue it searched.
+you have typed as far as they all agree. A list too long for the rows it has ends
+with a count of the ones it could not show. Nothing matching empties the list, and
+`Tab` then leaves what you typed alone and says which catalogue it searched.
 
 Only the trailing name is completed, so `filter(gt(di` `Tab` gives
 `filter(gt(diff`. Inside an unclosed `[` — where you are writing a tick offset,
-not a name — `Tab` says so and changes nothing. Completing never commits the
-cell: the text reaches the formula when you move off the cell or press `Enter`,
-just like anything else you type.
+not a name — the list is empty and `Tab` says so and changes nothing. Completing
+never commits the cell: the text reaches the formula when you move off the cell
+or press `Enter`, just like anything else you type.
 
 ### Argument syntax
 
@@ -345,6 +364,8 @@ cell counts the ones left out (`+4 more`) rather than dropping them silently.
 |-------------|--------------------------------------------------------------|
 | `Enter`     | Executes the command; an unfinished or unknown buffer is rejected and stays open |
 | `Backspace` | Deletes the last character, and leaves command mode on an empty buffer |
+| `↑`         | Recalls the previous command executed this session, replacing the line |
+| `↓`         | Recalls the next one; past the newest, restores the line you were typing |
 | `Esc` or `Ctrl+C` | Cancels and returns to the grid                        |
 
 Press `?` for the **command palette** — an overlay listing every command first
@@ -383,11 +404,11 @@ Commands take their arguments in one of three shapes:
 
 #### Add
 
-| Command          | Description                           |
-|------------------|---------------------------------------|
-| `:as [name]`     | Add a sheet                           |
-| `:ac [name]`     | Add a column after the current one    |
-| `:at [n ticks]`  | Add n ticks above the current tick    |
+| Command          | Description                                                     |
+|------------------|-----------------------------------------------------------------|
+| `:as [name]`     | Add a sheet — a blank name defaults to the next free `Sheet{n}` |
+| `:ac [name]`     | Add a column after the current one                              |
+| `:at [n ticks]`  | Add n ticks above the current tick                              |
 
 #### Duplicate
 
@@ -407,8 +428,14 @@ Commands take their arguments in one of three shapes:
 
 | Command       | Description               |
 |---------------|---------------------------|
-| `:rs [name]`  | Rename the current sheet  |
+| `:rs [name]`  | Rename the current sheet — the name must be non-empty and unique |
 | `:rp [name]`  | Rename the project        |
+
+A sheet name must differ from every other sheet's name in the project, ignoring
+case; `:rs` and `:as` both refuse an already-used name. `:rs` also refuses a
+blank name and leaves the sheet as it was, whereas a blank `:as` creates the
+sheet under the next free default name (`Sheet3` in a two-sheet project). `:2s`
+and `:f` number their copies (`Foo (copy) 2`) rather than mint a duplicate.
 
 A column is renamed by editing its name row — see **Column Attributes** below.
 
@@ -469,16 +496,37 @@ These three open the prompt panel.
 |---------------|-------------------------------------------------|
 | `:w [path]`   | Save the project — the path picks the format     |
 | `:o [path]`   | Open a project                                   |
-| `:q`          | Quit ticker                                      |
+| `:q`          | Quit ticker — twice if there is unsaved work     |
 
-#### The save prompt
+#### Quitting with unsaved changes
 
-`:w` with no path opens the prompt panel on a `path` field. While you type it,
-the rows above the field show where the path currently points, whether that
-directory exists, what format the path would be saved as, and the entries of
-that directory that match what you have typed so far — directories with a
-trailing `/`. If more entries match than the rows can hold, the last cell
+Ticker never writes on its own, so quitting is deliberately a two-step gesture
+once you have made a change that `:w` has not written. The first `Ctrl+C` or
+`:q` refuses and says so in the status line; the next one quits and throws the
+changes away. The two are interchangeable — a refused `Ctrl+C` is completed by
+`:q`, and the other way round.
+
+Anything else in between cancels the gesture, so the next quit warns again.
+That includes moving the cursor, undoing, and running any other command. `:w`
+in between is the point of the warning: once the save succeeds, quitting takes
+a single press again.
+
+#### The path prompts
+
+`:w` and `:o` with no path, and the first field of `:i`, all open the prompt
+panel on a `path` field. While you type it, the rows above the field show where the path
+currently points, whether that directory exists, what the path leads to, and the
+entries of that directory that match what you have typed so far — directories
+with a trailing `/`. If more entries match than the rows can hold, the last cell
 counts the ones that were not shown.
+
+What the first row says depends on the command. `:w` reports what *would be
+written* — the format the path saves as, whether or not anything is there yet.
+`:o` and `:i` report what *is there*: `:o` names the project the matched entry
+opens — a `.tic` file, a `.toml` file or a project directory — or says the file
+is not one it can open; `:i` names the format the matched file would be read as,
+JSON or delimited text. Either says `no such file` when nothing matches what you
+typed.
 
 `Tab` completes the field against the filesystem:
 
@@ -488,8 +536,17 @@ counts the ones that were not shown.
 | Several entries         | Extends the field to the longest prefix they share |
 | Nothing, or nothing more| Leaves the field as it is                        |
 
-The prompt stays open either way. `Tab` in a field that is not a path — the
-sheet name `:rs` asks for, for instance — does nothing.
+The prompt stays open either way. `Tab` in a field that is not a path does
+nothing — the sheet name `:rs` asks for (which must be non-empty and unused by
+any other sheet), for instance, and the other five fields
+of `:i` (`delim`, `header`, `time col`, `tick res`, `dupes`), which are ordinary
+text fields with no band of their own.
+
+In all three commands a path that begins with `~` means your home directory, as
+it does in a shell, so `:w ~/proj.tic` saves to `proj.tic` in your home directory
+and the rows above the field name and list that directory. Only a leading `~` is
+expanded: `~bob` names a directory called `~bob` rather than another user's home,
+and a `~` anywhere else in a path is an ordinary character.
 
 ---
 
@@ -623,14 +680,18 @@ built-in `fmt:` formatter sheets are not, because it does not.
 
 **Step two — the condition.** Confirming the sheet name hands off to the formula
 tree editor, which names what it is building and which sheet's ticks the
-condition will select, on the row above its key bar:
+condition will select, on the row above the name list and its key bar:
 
 ```
   filter condition for 'Monthly Payments' — the ticks where this is true
+  sum        mul        div        neg        abs        sqrt       pow
+  pmt        pv         fv         min        max        avg        count
+  sin        cos        tan        ln         exp        randint    randfloat
+  fill       stop       gt         lt         gte        lte        +9 more
   Esc cancel  Enter commit  ←→↑↓ move  Tab complete  …
 ```
 
-That row stays up for the whole edit. `Esc` abandons it.
+That first row stays up for the whole edit. `Esc` abandons it.
 
 Example — show only the months where `diff` is negative: run `:f`, leave
 `sheet` blank, and build `lt(diff, 0)` in the condition editor.
@@ -710,6 +771,10 @@ at all re-saves to the path and format the project already has, and fails with
 "no save path set" on a project that has never been saved. Everything but
 `.xlsx` can be reopened later with `:o` or by passing the path as an argument.
 
+A save that succeeds is what makes ticker consider your work written: quitting
+goes back to a single `Ctrl+C` or `:q`. A save that fails changes nothing, so
+the quit warning stays.
+
 ---
 
 ## Headless / Template Mode
@@ -760,5 +825,5 @@ Property panel  :sp show  :hp hide  Tab focus  ↑↓←→  Enter/=  Delete
                 a key typed on the empty bottom row adds a property
 Commands        :  then letters that accumulate    ?  command palette
 Help            :h
-Quit            :q  or  Ctrl+C
+Quit            :q  or  Ctrl+C   (twice, if there is unsaved work)
 ```
